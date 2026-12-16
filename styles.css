@@ -201,6 +201,13 @@ body {
   opacity: 1;
 }
 
+.cm-chessboard .arrows,
+.cm-chessboard .arrows *,
+.cm-chessboard .arrow,
+.cm-chessboard .arrow * {
+  pointer-events: none !important;
+}
+
 .cm-chessboard .arrow-info,
 .cm-chessboard .arrow-secondary {
   pointer-events: none;
