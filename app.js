@@ -406,9 +406,9 @@ function renderHint(entry, gameOver) {
   const san = entry.bestUci ? sanForUci(chess.fen(), entry.bestUci) : "…";
   card.innerHTML = `
     <div class="hint-top"><span>Best for ${side}</span><span class="hint-eval">${evalText(entry)}</span></div>
-    <div class="hint-move">${san}</div>
+    <div class="hint-move rank-1"><i class="swatch"></i>${san}</div>
     ${(entry.alts ?? []).map((alt, index) => `
-    <div class="hint-alt"><span>${index + 2}. ${sanForUci(chess.fen(), alt.uci)}</span><span class="hint-eval">${evalText(alt)}</span></div>`).join("")}
+    <div class="hint-alt rank-${index + 2}"><span><i class="swatch"></i>${index + 2}. ${sanForUci(chess.fen(), alt.uci)}</span><span class="hint-eval">${evalText(alt)}</span></div>`).join("")}
     <p class="hint-note">Stockfish at depth ${state.depth}</p>`;
 }
 
@@ -527,7 +527,9 @@ function renderMarkers(entry) {
   const playTurn = desk.active === "play" && Boolean(playControl?.canMove?.());
   if ((desk.active === "board" || playTurn) && state.hints && entry?.bestUci && !chess.isGameOver()) {
     board.addArrow(ARROW_TYPE.default, entry.bestUci.slice(0, 2), entry.bestUci.slice(2, 4));
-    for (const alt of entry.alts ?? []) board.addArrow(ARROW_TYPE.pointy ?? ARROW_TYPE.default, alt.uci.slice(0, 2), alt.uci.slice(2, 4));
+    (entry.alts ?? []).forEach((alt, index) => {
+      board.addArrow(index === 0 ? ARROW_TYPE.info : ARROW_TYPE.secondary, alt.uci.slice(0, 2), alt.uci.slice(2, 4));
+    });
   }
 }
 

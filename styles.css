@@ -201,6 +201,32 @@ body {
   opacity: 1;
 }
 
+.cm-chessboard .arrow-info,
+.cm-chessboard .arrow-secondary {
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px var(--ink));
+  opacity: 0.9;
+}
+
+.cm-chessboard .arrow-info .arrow-head { fill: #5aa9e6; }
+.cm-chessboard .arrow-info .arrow-line { stroke: #5aa9e6; opacity: 1; }
+.cm-chessboard .arrow-secondary .arrow-head { fill: #d070e8; }
+.cm-chessboard .arrow-secondary .arrow-line { stroke: #d070e8; opacity: 1; }
+
+.swatch {
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-right: 0.45em;
+  border-radius: 50%;
+  vertical-align: middle;
+  background: var(--swatch);
+}
+
+.rank-1 { --swatch: var(--brass-bright); }
+.rank-2 { --swatch: #5aa9e6; }
+.rank-3 { --swatch: #d070e8; }
+
 .cm-chessboard .markers .marker.marker-frame {
   stroke: #634119;
   opacity: 0.9;
