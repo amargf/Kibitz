@@ -9,6 +9,7 @@ export class Engine {
         this.ready = false;
         this.active = null;
         this.waiting = null;
+        this.multipv = 1;
         this.error = null;
         this.onError = null;
         this.worker.onmessage = (event) => this.handleLine(String(event.data).trim());
@@ -80,6 +81,23 @@ export class Engine {
         const cp = / score cp (-?\d+)/.exec(line);
         const mate = / score mate (-?\d+)/.exec(line);
         const pv = / pv (.+)$/.exec(line);
+        const multipv = / multipv (\d+)/.exec(line);
+        const rank = multipv ? Number(multipv[1]) : 1;
+        if (rank > 1 || search.lines > 1) {
+            const lines = info.lines || (info.lines = []);
+            const entry = lines[rank - 1] || (lines[rank - 1] = {});
+            if (cp) {
+                entry.cp = Number(cp[1]);
+                entry.mate = undefined;
+            }
+            if (mate) {
+                entry.mate = Number(mate[1]);
+                entry.cp = undefined;
+            }
+            if (pv) entry.pv = pv[1].trim().split(" ");
+        }
+        // Top-level fields always follow the best line, so grading is unchanged.
+        if (rank !== 1) return;
         if (depth) info.depth = Number(depth[1]);
         if (cp) {
             info.cp = Number(cp[1]);
@@ -92,11 +110,11 @@ export class Engine {
         if (pv) info.pv = pv[1].trim().split(" ");
     }
 
-    analyze(fen, depth) {
+    analyze(fen, depth, lines = 1) {
         if (this.error) return Promise.reject(this.error);
         this.stop();
         return new Promise((resolve, reject) => {
-            this.waiting = { fen, depth, resolve, reject, info: null, stopped: false };
+            this.waiting = { fen, depth, lines, resolve, reject, info: null, stopped: false };
             this.startNext();
         });
     }
@@ -117,6 +135,10 @@ export class Engine {
         this.active = this.waiting;
         this.waiting = null;
         this.watch("search");
+        if (this.active.lines !== this.multipv) {
+            this.multipv = this.active.lines;
+            this.worker.postMessage(`setoption name MultiPV value ${this.multipv}`);
+        }
         this.worker.postMessage(`position fen ${this.active.fen}`);
         this.worker.postMessage(`go depth ${this.active.depth}`);
     }

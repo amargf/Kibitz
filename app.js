@@ -16,6 +16,7 @@ import { attachPlay } from "./training/play-panel.js";
 
 const $ = (id) => document.getElementById(id);
 
+const HINT_LINES = 3;
 const ENGINE_URL = new URL("./node_modules/stockfish/bin/stockfish-19-lite-single.js", import.meta.url);
 
 // Generated study links keep the position out of the hosting server's request URL.
@@ -151,13 +152,15 @@ function showPosition(animate) {
   analyzePosition();
 }
 
-async function evaluate(fen, depth, token) {
+async function evaluate(fen, depth, token, lines = 1) {
   const cached = analysis.get(fen);
-  if (cached?.depth === depth) return cached;
-  const result = await engine.analyze(fen, depth);
+  if (cached?.depth === depth && cached.lines >= lines) return cached;
+  const result = await engine.analyze(fen, depth, lines);
   if (token !== state.token) return null;
   if (!result) throw new Error("Engine returned no move");
-  const entry = { ...evalEntry(result.info, fen), bestUci: result.bestMove, pv: result.info?.pv?.slice(0, 8) ?? [], depth };
+  const alts = (result.info?.lines ?? []).slice(1).filter(line => line?.pv?.length)
+    .map(line => ({ ...evalEntry(line, fen), uci: line.pv[0] }));
+  const entry = { ...evalEntry(result.info, fen), bestUci: result.bestMove, pv: result.info?.pv?.slice(0, 8) ?? [], alts, lines, depth };
   if (analysis.size >= 1024) analysis.delete(analysis.keys().next().value);
   analysis.set(fen, entry);
   return entry;
@@ -185,7 +188,7 @@ async function analyzePosition() {
   try {
     const after = terminal
       ? { whiteResult: chess.isCheckmate() ? (chess.turn() === "w" ? -1 : 1) : 0 }
-      : await evaluate(fen, depth, token);
+      : await evaluate(fen, depth, token, HINT_LINES);
     if (token !== state.token) return;
     if (pending) {
       const before = await evaluate(pending.before, depth, token);
@@ -404,6 +407,8 @@ function renderHint(entry, gameOver) {
   card.innerHTML = `
     <div class="hint-top"><span>Best for ${side}</span><span class="hint-eval">${evalText(entry)}</span></div>
     <div class="hint-move">${san}</div>
+    ${(entry.alts ?? []).map((alt, index) => `
+    <div class="hint-alt"><span>${index + 2}. ${sanForUci(chess.fen(), alt.uci)}</span><span class="hint-eval">${evalText(alt)}</span></div>`).join("")}
     <p class="hint-note">Stockfish at depth ${state.depth}</p>`;
 }
 
@@ -522,6 +527,7 @@ function renderMarkers(entry) {
   const playTurn = desk.active === "play" && Boolean(playControl?.canMove?.());
   if ((desk.active === "board" || playTurn) && state.hints && entry?.bestUci && !chess.isGameOver()) {
     board.addArrow(ARROW_TYPE.default, entry.bestUci.slice(0, 2), entry.bestUci.slice(2, 4));
+    for (const alt of entry.alts ?? []) board.addArrow(ARROW_TYPE.pointy ?? ARROW_TYPE.default, alt.uci.slice(0, 2), alt.uci.slice(2, 4));
   }
 }
 
