@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kibitz</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="head">
+    <img class="mark" src="icons/icon48.png" alt="" width="34" height="34">
+    <div class="head-copy">
+      <h1>Kibitz</h1>
+      <p class="tagline">Local chess coach</p>
+    </div>
+    <span class="dot pending" id="status-dot" aria-hidden="true"></span>
+  </header>
+  <p class="status" id="status-text" role="status">Checking server</p>
+
+  <main>
+    <section class="group" id="site-access" hidden>
+      <h2>Site access</h2>
+      <p class="note">Firefox needs permission to read the board and reach the local server. Enable access, then reload the game tab.</p>
+      <button type="button" class="grant-btn" id="grant-access">Enable site access</button>
+    </section>
+
+    <section class="group">
+      <h2>Engine</h2>
+      <div class="engine-pick">
+        <label class="label" for="engine">Engine</label>
+        <select id="engine">
+          <optgroup label="Stockfish">
+            <option value="lite">Stockfish Lite (fast)</option>
+            <option value="full">Stockfish Full (strong)</option>
+          </optgroup>
+          <optgroup label="Maia (human-like)">
+            <option value="maia-1100">Maia 1100</option>
+            <option value="maia-1200">Maia 1200</option>
+            <option value="maia-1300">Maia 1300</option>
+            <option value="maia-1400">Maia 1400</option>
+            <option value="maia-1500">Maia 1500</option>
+            <option value="maia-1600">Maia 1600</option>
+            <option value="maia-1700">Maia 1700</option>
+            <option value="maia-1800">Maia 1800</option>
+            <option value="maia-1900">Maia 1900</option>
+          </optgroup>
+          <optgroup label="Maia 3 (transformer)">
+            <option value="maia3-5m">Maia 3 5M (fast)</option>
+            <option value="maia3-23m">Maia 3 23M</option>
+            <option value="maia3-79m">Maia 3 79M (best)</option>
+          </optgroup>
+        </select>
+      </div>
+      <label class="row" id="maia3-elo-row" for="maia3-elo" hidden>
+        <span class="label">Maia 3 rating</span>
+        <select id="maia3-elo"></select>
+      </label>
+      <label class="row" id="maia3-temp-row" for="maia3-temp" hidden>
+        <span class="label">Temperature</span>
+        <select id="maia3-temp">
+          <option value="0">0 (best)</option>
+          <option value="0.5">0.5</option>
+          <option value="1">1.0</option>
+          <option value="1.5">1.5</option>
+        </select>
+      </label>
+      <label class="row" id="maia3-topp-row" for="maia3-topp" hidden>
+        <span class="label">Top P</span>
+        <select id="maia3-topp">
+          <option value="1">1.0 (all)</option>
+          <option value="0.95">0.95</option>
+          <option value="0.9">0.9</option>
+          <option value="0.8">0.8</option>
+        </select>
+      </label>
+      <p class="note" id="engine-note"></p>
+    </section>
+
+    <section class="group">
+      <h2>Coaching</h2>
+      <div class="row">
+        <span class="label">Top moves</span>
+        <div class="seg moves" role="group" aria-label="Number of moves shown">
+          <button type="button" data-n="1">1</button>
+          <button type="button" data-n="2">2</button>
+          <button type="button" data-n="3">3</button>
+          <button type="button" data-n="4">4</button>
+          <button type="button" data-n="5">5</button>
+        </div>
+      </div>
+      <label class="row" for="depth">
+        <span class="label">Depth</span>
+        <select id="depth">
+          <option value="8">8</option>
+          <option value="10">10</option>
+          <option value="12">12</option>
+          <option value="14">14</option>
+          <option value="16">16</option>
+          <option value="18">18</option>
+        </select>
+      </label>
+      <label class="row" for="color">
+        <span class="label">Coach</span>
+        <select id="color">
+          <option value="auto">Auto</option>
+          <option value="white">White</option>
+          <option value="black">Black</option>
+        </select>
+      </label>
+      <label class="row" for="opponent">
+        <span class="label">Opponent hints</span>
+        <input id="opponent" type="checkbox">
+      </label>
+      <label class="row" for="eval-bar">
+        <span class="label">Eval bar</span>
+        <input id="eval-bar" type="checkbox">
+      </label>
+    </section>
+
+    <div class="group" role="group" aria-label="Diagnostics" aria-describedby="diagnostics-note">
+      <div class="diagnostic-actions">
+        <button type="button" class="confirm-btn" id="copy-diagnostics">Copy diagnostics</button>
+        <button type="button" class="confirm-btn" id="copy-diagnostics-fen"
+                aria-label="Copy diagnostics with current FEN">Copy with FEN</button>
+      </div>
+      <p class="note" id="diagnostics-note" role="status">Only “Copy with FEN” includes your position.</p>
+    </div>
+  </main>
+
+  <p class="disclaimer">For analysis and unrated play. Do not use engine help in ranked games.</p>
+
+  <footer class="foot">
+    <span id="version">Kibitz</span>
+    <div class="foot-actions">
+      <button type="button" class="foot-btn" id="reset-settings">Reset settings</button>
+      <button type="button" class="foot-btn" id="copy-fen" aria-live="polite" disabled>Copy FEN</button>
+      <a id="open-analysis" href="https://lichess.org/analysis" target="_blank" rel="noreferrer">Open analysis</a>
+      <a href="http://localhost:4173/#coach" target="_blank" rel="noreferrer">Local coach &amp; memory</a>
+      <a href="https://darshanlarekal.github.io/Kibitz/" target="_blank" rel="noreferrer">Web coach</a>
+    </div>
+  </footer>
+
+  <aside class="board-shortcuts" aria-label="Board shortcuts">
+    <span><kbd>H</kbd> hide</span>
+    <span><kbd>A</kbd> arrows</span>
+    <span><kbd>P</kbd> panel</span>
+    <span><kbd>X</kbd> pause</span>
+    <span><kbd>R</kbd> re-sample</span>
+  </aside>
+
+  <dialog class="confirm-dialog" id="reset-dialog" aria-labelledby="reset-dialog-title" aria-describedby="reset-dialog-desc">
+    <h2 id="reset-dialog-title">Reset settings?</h2>
+    <p class="confirm-copy" id="reset-dialog-desc">This will restore all Kibitz settings to their defaults and move the K button back to its default position.</p>
+    <div class="confirm-actions">
+      <button type="button" class="confirm-btn" id="reset-cancel">Cancel</button>
+      <button type="button" class="confirm-btn danger" id="reset-confirm">Reset</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
